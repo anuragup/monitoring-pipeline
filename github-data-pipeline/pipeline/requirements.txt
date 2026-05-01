@@ -1,0 +1,12 @@
+requests==2.32.3
+psycopg2-binary==2.9.9
+
+# OpenTelemetry SDK core
+opentelemetry-api==1.25.0
+opentelemetry-sdk==1.25.0
+
+# OTLP exporters (gRPC)
+opentelemetry-exporter-otlp-proto-grpc==1.25.0
+
+# gRPC transport
+grpcio==1.64.1

@@ -1,0 +1,284 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-json
+  namespace: github-pipeline
+data:
+  github-pipeline.json: |
+    {
+      "id": null,
+      "uid": "github-pipeline-v1",
+      "title": "GitHub Data Pipeline",
+      "description": "Observability dashboard for the GitHub API data pipeline",
+      "tags": ["github", "pipeline", "otel"],
+      "timezone": "browser",
+      "schemaVersion": 38,
+      "version": 1,
+      "refresh": "30s",
+      "time": { "from": "now-6h", "to": "now" },
+      "templating": {
+        "list": [
+          {
+            "name": "repo",
+            "label": "Repository",
+            "type": "query",
+            "datasource": "Prometheus",
+            "query": "label_values(github_pipeline_pipeline_records_ingested_total, repo)",
+            "refresh": 2,
+            "includeAll": true,
+            "allValue": ".*"
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Total Records Ingested",
+          "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+          "targets": [
+            {
+              "expr": "sum(github_pipeline_pipeline_records_ingested_total)",
+              "legendFormat": "Total"
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "reduceOptions": { "calcs": ["lastNotNull"] }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "blue", "value": null }
+                ]
+              },
+              "unit": "short"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "GitHub API Calls (last 1h)",
+          "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+          "targets": [
+            {
+              "expr": "increase(github_pipeline_github_api_calls_total[1h])",
+              "legendFormat": "API Calls"
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 500 },
+                  { "color": "red", "value": 900 }
+                ]
+              },
+              "unit": "short"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "API Errors (last 1h)",
+          "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+          "targets": [
+            {
+              "expr": "increase(github_pipeline_github_api_errors_total[1h])",
+              "legendFormat": "Errors"
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 1 },
+                  { "color": "red", "value": 5 }
+                ]
+              },
+              "unit": "short"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "GitHub Rate Limit Remaining",
+          "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+          "targets": [
+            {
+              "expr": "github_pipeline_github_rate_limit_remaining",
+              "legendFormat": "Remaining"
+            }
+          ],
+          "options": {
+            "colorMode": "background",
+            "reduceOptions": { "calcs": ["lastNotNull"] }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "thresholds" },
+              "thresholds": {
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "yellow", "value": 100 },
+                  { "color": "green", "value": 500 }
+                ]
+              },
+              "unit": "short"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Records Ingested Over Time (by entity)",
+          "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "rate(github_pipeline_pipeline_records_ingested_total[5m])",
+              "legendFormat": "{{ entity }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": { "lineWidth": 2 }
+            }
+          },
+          "options": { "legend": { "displayMode": "table", "placement": "bottom" } }
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Pipeline Run Duration (seconds)",
+          "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, rate(github_pipeline_pipeline_run_duration_seconds_bucket[10m]))",
+              "legendFormat": "p50"
+            },
+            {
+              "expr": "histogram_quantile(0.95, rate(github_pipeline_pipeline_run_duration_seconds_bucket[10m]))",
+              "legendFormat": "p95"
+            },
+            {
+              "expr": "histogram_quantile(0.99, rate(github_pipeline_pipeline_run_duration_seconds_bucket[10m]))",
+              "legendFormat": "p99"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": { "lineWidth": 2 }
+            }
+          }
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "GitHub API Call Rate",
+          "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "rate(github_pipeline_github_api_calls_total[5m])",
+              "legendFormat": "{{ endpoint }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": { "lineWidth": 2 }
+            }
+          }
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "DB Load Duration by Entity (p95)",
+          "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, rate(github_pipeline_pipeline_db_load_duration_seconds_bucket[10m]))",
+              "legendFormat": "{{ entity }} p95"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": { "lineWidth": 2 }
+            }
+          }
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "Fetch Duration by Entity (p95)",
+          "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, rate(github_pipeline_pipeline_fetch_duration_seconds_bucket[10m]))",
+              "legendFormat": "{{ entity }} p95"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": { "lineWidth": 2 }
+            }
+          }
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "DB Rows Upserted Over Time",
+          "gridPos": { "x": 12, "y": 20, "w": 12, "h": 8 },
+          "targets": [
+            {
+              "expr": "rate(github_pipeline_db_rows_upserted_total[5m])",
+              "legendFormat": "{{ table }}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "rowps",
+              "custom": { "lineWidth": 2 }
+            }
+          }
+        },
+        {
+          "id": 11,
+          "type": "table",
+          "title": "Current Metric Snapshot",
+          "gridPos": { "x": 0, "y": 28, "w": 24, "h": 6 },
+          "targets": [
+            {
+              "expr": "sum by(entity) (github_pipeline_pipeline_records_ingested_total)",
+              "legendFormat": "{{ entity }}",
+              "instant": true
+            }
+          ],
+          "transformations": [
+            { "id": "labelsToFields", "options": {} },
+            { "id": "organize", "options": { "renameByName": { "Value": "Records Ingested", "entity": "Entity" } } }
+          ]
+        }
+      ]
+    }

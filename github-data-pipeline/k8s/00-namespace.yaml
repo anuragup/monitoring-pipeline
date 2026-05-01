@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: github-pipeline
+  labels:
+    app.kubernetes.io/name: github-pipeline
+    monitoring: "true"

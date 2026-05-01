@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pipeline-config
+  namespace: github-pipeline
+data:
+  # ── GitHub target repo ────────────────────────────────────────────────────
+  GITHUB_OWNER: "anuragup"          # <-- change to your org or user
+  GITHUB_REPO: "monitoring-pipeline"           # <-- change to your repo
+
+  # ── PostgreSQL connection ────────────────────────────────────────────────
+  POSTGRES_HOST: "postgres"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "github_data"
+  POSTGRES_USER: "pipeline"
+
+  # ── OpenTelemetry ────────────────────────────────────────────────────────
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+  SERVICE_NAME: "github-data-pipeline"
+  ENV: "minikube"
+
+  # ── Pipeline behaviour ───────────────────────────────────────────────────
+  LOOKBACK_HOURS: "24"                # fetch commits from last N hours

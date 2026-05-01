@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: github-pipeline
+  namespace: github-pipeline
+  labels:
+    app: github-pipeline
+spec:
+  # Runs every hour — adjust to your needs
+  # Examples: "*/30 * * * *" = every 30 min  |  "0 * * * *" = hourly
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid        # don't overlap runs
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2              # retry up to 2 times on failure
+      template:
+        metadata:
+          labels:
+            app: github-pipeline
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: pipeline
+              # After building your Docker image, replace this with your image:
+              # image: <your-dockerhub-username>/github-data-pipeline:latest
+              image: github-data-pipeline:latest
+              imagePullPolicy: Never   # use local Minikube image registry
+              envFrom:
+                - configMapRef:
+                    name: pipeline-config
+              env:
+                - name: GITHUB_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: pipeline-secrets
+                      key: GITHUB_TOKEN
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: pipeline-secrets
+                      key: POSTGRES_PASSWORD
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "128Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "512Mi"
